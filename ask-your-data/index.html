@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same question, two answers</title>
+<meta name="claude:search" content="An interactive demo of plain-English analytics on invented insurance numbers. Ask a question and watch an ungoverned AI and a governed AI answer it side by side, with animated number lines showing the gap between their loss ratios, plus the typed-out SQL and the metric definition behind each. Dark, instrument-panel look with amber and cyan accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: dark instrument panel. header, question bar, one wide "answer track" stage, two evidence columns */
+  --bg:#070b14; --panel:#0e1524; --panel2:#121b2e; --ink:#e8eefc; --muted:#8a98b5; --line:#1f2b45;
+  --amber:#ffb347; --amber-dim:#3a2a10; --cyan:#4fe3ff; --cyan-dim:#0d3140; --ok:#6df2b0;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Instrument Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5;padding:28px 16px 56px;
+  background-image:radial-gradient(900px 420px at 15% -10%,rgba(79,227,255,.10),transparent 60%),radial-gradient(800px 400px at 95% 0%,rgba(255,179,71,.09),transparent 60%)}
+main{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.eyebrow{font:500 .75rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font:800 clamp(2rem,5.2vw,3.4rem)/1.02 var(--display);letter-spacing:-.03em;margin:8px 0 10px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--amber)} h1 b{color:var(--cyan);font-weight:800}
+.sub{color:var(--muted);max-width:60ch;margin:0}
+.note{display:inline-block;margin-top:12px;font:400 .72rem var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 9px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:13px 14px;font:400 1rem var(--body)}
+input::placeholder{color:#5f6e8c}
+button{font-family:var(--body);cursor:pointer}
+.go{background:var(--cyan);color:#041018;border:0;border-radius:10px;padding:0 22px;font-weight:600;font-size:.98rem}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:.86rem;transition:border-color .2s,background .2s}
+.chip:hover,.chip[aria-pressed="true"]{border-color:var(--cyan);background:rgba(79,227,255,.08)}
+.stage{padding:22px 20px 18px}
+.qline{font:700 1.15rem var(--display);margin:0 0 4px}
+.verdict{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 18px;min-height:30px}
+.badge{font:500 .75rem var(--mono);padding:4px 10px;border-radius:999px;border:1px solid}
+.badge.bad{color:var(--amber);border-color:var(--amber);background:var(--amber-dim)}
+.badge.ok{color:var(--ok);border-color:var(--ok);background:rgba(109,242,176,.08)}
+.legend{display:flex;gap:16px;font:400 .78rem var(--mono);color:var(--muted);margin-left:auto}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend .a::before{background:var(--amber)} .legend .c::before{background:var(--cyan)}
+.row{display:grid;grid-template-columns:150px 1fr 150px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.lob{font-weight:500;font-size:.95rem}
+.track{position:relative;height:30px}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line);transform:translateY(-50%)}
+.gapbar{position:absolute;top:50%;height:6px;transform:translateY(-50%);border-radius:3px;background:linear-gradient(90deg,var(--amber),var(--cyan));opacity:.55;transition:left .9s cubic-bezier(.2,.8,.2,1),width .9s cubic-bezier(.2,.8,.2,1)}
+.dot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;transition:left .9s cubic-bezier(.2,.8,.2,1)}
+.dot.a{background:var(--amber);box-shadow:0 0 14px 2px rgba(255,179,71,.6)}
+.dot.c{background:var(--cyan);box-shadow:0 0 14px 2px rgba(79,227,255,.6)}
+.vals{display:flex;justify-content:flex-end;gap:12px;font:500 .92rem var(--mono);font-variant-numeric:tabular-nums}
+.vals .a{color:var(--amber)} .vals .c{color:var(--cyan)}
+.scale{display:grid;grid-template-columns:150px 1fr 150px;gap:12px;font:400 .7rem var(--mono);color:#5f6e8c}
+.scale div:nth-child(2){display:flex;justify-content:space-between}
+.single{display:flex;align-items:baseline;gap:14px;padding:6px 0}
+.single .num{font:800 clamp(2.4rem,7vw,4rem)/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.single .cap{color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.two{grid-template-columns:1fr}.row,.scale{grid-template-columns:1fr}.vals{justify-content:flex-start}.scale div:first-child,.scale div:last-child{display:none}}
+.col h2{font:600 .78rem var(--mono);letter-spacing:.12em;text-transform:uppercase;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+.col.a h2{color:var(--amber)} .col.c h2{color:var(--cyan)}
+.col.a{border-top:2px solid var(--amber)} .col.c{border-top:2px solid var(--cyan)}
+pre{margin:0 0 12px;background:#050810;border:1px solid var(--line);border-radius:8px;padding:12px;font:400 .78rem/1.6 var(--mono);color:#cfe0ff;overflow-x:auto;min-height:7.6em;white-space:pre}
+.caret::after{content:"▍";color:var(--cyan);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+ul{margin:0;padding-left:18px;color:#c3cfe8;font-size:.92rem} li{margin-bottom:5px}
+.empty{color:var(--muted)}
+footer{color:var(--muted);font-size:.8rem}
+@media (prefers-reduced-motion:reduce){.gapbar,.dot{transition:none}.caret::after{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Plain-English analytics · invented data</div>
+    <h1>Same question. <em>Two answers.</em> Only one you can <b>trust</b>.</h1>
+    <p class="sub">Ask a finance question. An AI with no agreed definitions and an AI on a governed semantic layer both answer it. Watch where they land.</p>
+    <span class="note">Fictional insurer · $ millions · all numbers made up</span>
+  </header>
+
+  <section class="card">
+    <form id="form" autocomplete="off">
+      <input id="q" type="text" placeholder="Try: what is our loss ratio by line of business?" aria-label="Your question">
+      <button class="go" type="submit">Ask</button>
+    </form>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="card stage" id="stage" aria-live="polite"></section>
+
+  <section class="two" id="evidence"></section>
+
+  <footer>Loss ratio, governed = incurred loss ÷ earned premium. Ungoverned = whatever the columns allowed (here, paid loss ÷ written premium). Same data, different answer.</footer>
+</main>
+
+<script>
+const DATA=[
+  {lob:"Property",wp:412,ep:395,paid:188,inc:246},
+  {lob:"Casualty",wp:530,ep:511,paid:301,inc:356},
+  {lob:"Marine",wp:96,ep:92,paid:41,inc:52},
+  {lob:"Professional liability",wp:188,ep:176,paid:87,inc:118}
+];
+const S=k=>DATA.reduce((a,r)=>a+r[k],0);
+const gov=r=>r.inc/r.ep, raw=r=>r.paid/r.wp;
+const ALL={lob:"All lines",wp:S("wp"),ep:S("ep"),paid:S("paid"),inc:S("inc")};
+const pct=x=>(x*100).toFixed(1)+"%";
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SCALE=0.8;
+
+const Q=[
+ {id:"lr",text:"What is our loss ratio by line of business?",keys:["loss ratio","by line","lob","ratio"],
+  sqlA:`SELECT line_of_business,\n       SUM(paid_loss) / SUM(written_premium)\nFROM   claims_extract c\nJOIN   policy_extract p\n  USING (line_of_business)\nGROUP  BY line_of_business;`,
+  sqlC:`SELECT line_of_business,\n       SUM(incurred_loss) / SUM(earned_premium)\nFROM   finance.metrics_certified\nGROUP  BY line_of_business\nORDER  BY 2 DESC;`,
+  defA:["No stated definition.","Paid loss ÷ written premium, because those columns were easy to join.","Owner: unknown."],
+  defC:["Loss ratio = incurred loss ÷ earned premium.","Incurred = paid loss plus change in reserves.","Owner: Finance. Reviewed and certified."]},
+ {id:"all",text:"What is the overall loss ratio?",keys:["overall","total","company","all lines"],
+  sqlA:`SELECT SUM(paid_loss) / SUM(written_premium)\nFROM   claims_extract, policy_extract;`,
+  sqlC:`SELECT SUM(incurred_loss) / SUM(earned_premium)\nFROM   finance.metrics_certified;`,
+  defA:["No stated definition.","Paid loss ÷ written premium across whatever tables were joined."],
+  defC:["Same certified definition: incurred loss ÷ earned premium.","Rolled up from certified line-of-business rows."]},
+ {id:"wp",text:"Which line has the highest written premium?",keys:["written","premium","highest","biggest","largest"],
+  sql:`SELECT line_of_business, SUM(written_premium)\nFROM   finance.metrics_certified\nGROUP  BY 1 ORDER BY 2 DESC LIMIT 1;`,
+  def:["Written premium = premium on policies bound in the period.","No definition in dispute, so both answers agree."]},
+ {id:"paid",text:"How much paid loss did Casualty have?",keys:["paid","casualty"],
+  sql:`SELECT SUM(paid_loss)\nFROM   finance.metrics_certified\nWHERE  line_of_business = 'Casualty';`,
+  def:["Paid loss = claim payments made in the period.","No definition in dispute, so both answers agree."]}
+];
+
+const stage=document.getElementById("stage"), evid=document.getElementById("evidence"), chips=document.getElementById("chips");
+chips.innerHTML=Q.map((q,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="false">${q.text}</button>`).join("");
+let timers=[];
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+function typeInto(el,text){
+  if(reduce){el.textContent=text;return}
+  el.classList.add("caret");el.textContent="";let i=0;
+  const t=setInterval(()=>{el.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(t);el.classList.remove("caret")}},12);
+  timers.push(t);
+}
+function countUp(el,to,fmt){
+  if(reduce){el.textContent=fmt(to);return}
+  const t0=performance.now(),d=900;
+  (function f(n){const p=Math.min(1,(n-t0)/d),e=1-Math.pow(1-p,3);el.textContent=fmt(to*e);if(p<1)requestAnimationFrame(f)})(t0);
+}
+function row(r){
+  const a=raw(r),c=gov(r);
+  const lo=Math.min(a,c)/SCALE*100, hi=Math.max(a,c)/SCALE*100;
+  return `<div class="row"><div class="lob">${r.lob}</div>
+    <div class="track"><div class="gapbar" data-l="${lo}" data-w="${hi-lo}" style="left:0;width:0"></div>
+      <div class="dot a" data-p="${a/SCALE*100}" style="left:0"></div><div class="dot c" data-p="${c/SCALE*100}" style="left:0"></div></div>
+    <div class="vals"><span class="a" data-v="${a}">0.0%</span><span class="c" data-v="${c}">0.0%</span></div></div>`;
+}
+function animate(){
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    stage.querySelectorAll(".dot").forEach(d=>d.style.left=d.dataset.p+"%");
+    stage.querySelectorAll(".gapbar").forEach(g=>{g.style.left=g.dataset.l+"%";g.style.width=g.dataset.w+"%"});
+    stage.querySelectorAll("[data-v]").forEach(v=>countUp(v,+v.dataset.v,pct));
+  }));
+}
+function show(q){
+  timers.forEach(clearInterval);timers=[];
+  chips.querySelectorAll(".chip").forEach((b,i)=>b.setAttribute("aria-pressed",Q[i]===q));
+  const dispute=(q.id==="lr"||q.id==="all");
+  let stageHTML=`<p class="qline">${esc(q.text)}</p>`;
+  if(q.id==="lr"||q.id==="all"){
+    const rows=q.id==="lr"?[...DATA].sort((a,b)=>gov(b)-gov(a)).concat([ALL]):[ALL];
+    const gap=Math.abs(gov(ALL)-raw(ALL))*100;
+    stageHTML+=`<div class="verdict"><span class="badge bad">Answers disagree by ${gap.toFixed(1)} pts overall</span>
+      <span class="legend"><span class="a">Ungoverned AI</span><span class="c">Governed AI</span></span></div>`+rows.map(row).join("")+
+      `<div class="scale"><div></div><div><span>0%</span><span>20%</span><span>40%</span><span>60%</span><span>80%</span></div><div></div></div>`;
+  }else{
+    let val,cap;
+    if(q.id==="wp"){const t=[...DATA].sort((a,b)=>b.wp-a.wp)[0];val=t.lob;cap="$"+t.wp+"M written premium"}
+    else{const t=DATA.find(r=>r.lob==="Casualty");val="$"+t.paid+"M";cap="paid loss, Casualty"}
+    stageHTML+=`<div class="verdict"><span class="badge ok">Both answers agree</span></div>
+      <div class="single"><span class="num">${val}</span><span class="cap">${cap}</span></div>`;
+  }
+  stage.innerHTML=stageHTML;
+  const sqlA=dispute?q.sqlA:q.sql, sqlC=dispute?q.sqlC:q.sql, defA=dispute?q.defA:q.def, defC=dispute?q.defC:q.def;
+  evid.innerHTML=`<div class="card col a"><h2>Ungoverned AI</h2><pre id="sa"></pre><ul>${defA.map(d=>`<li>${esc(d)}</li>`).join("")}</ul></div>
+    <div class="card col c"><h2>Governed AI</h2><pre id="sc"></pre><ul>${defC.map(d=>`<li>${esc(d)}</li>`).join("")}</ul></div>`;
+  typeInto(document.getElementById("sa"),sqlA);typeInto(document.getElementById("sc"),sqlC);
+  animate();
+}
+function pick(text){
+  const t=text.toLowerCase();let best=null,sc=0;
+  Q.forEach(q=>{const s=q.keys.reduce((a,k)=>a+(t.includes(k)?1:0),0);if(s>sc){sc=s;best=q}});
+  return best;
+}
+chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const q=Q[+b.dataset.i];document.getElementById("q").value=q.text;show(q)});
+document.getElementById("form").addEventListener("submit",e=>{
+  e.preventDefault();const v=document.getElementById("q").value.trim();if(!v)return;
+  const q=pick(v);
+  if(q)show(q);else{stage.innerHTML=`<p class="qline">${esc(v)}</p><p class="empty">This demo knows four questions about loss ratio, written premium and paid loss. Tap one of the suggestions above.</p>`;evid.innerHTML=""}
+});
+show(Q[0]);
+</script>
+</body>
+</html>
