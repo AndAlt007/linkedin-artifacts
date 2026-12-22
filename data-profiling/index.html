@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile before you build: the spec vs the data</title>
+<style>
+  :root{--bg:#07121f;--panel:#0f2033;--line:#1f3a57;--ink:#eaf2fb;--muted:#93a9c2;--blue:#3fc7ff;--ok:#3ddc97;--bad:#ff6b6b;--amber:#f5b841}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#123255 0,var(--bg) 60%);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Roboto,Arial,sans-serif}
+  main{max-width:980px;margin:0 auto;padding:28px 16px 48px}
+  h1{font-size:clamp(1.6rem,4.5vw,2.5rem);line-height:1.15;margin:0 0 6px}
+  h2{font-size:1.05rem;margin:0 0 10px}
+  .muted{color:var(--muted)}
+  .panel{background:linear-gradient(180deg,#12263c,var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .primary{background:var(--blue);color:#03121f;border:0;border-radius:10px;padding:11px 22px;font-weight:800}
+  .say{min-height:3.2em;font-size:1.08rem;margin:12px 0}
+  canvas{width:100%;height:240px;display:block;border-radius:8px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .card{text-align:left;background:#0b1b2d;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:150px;transition:transform .5s,border-color .4s,background .4s}
+  .card:hover{border-color:var(--blue)}
+  .card code{font-weight:700;font-size:.82rem;word-break:break-all}
+  .card small{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:.64rem;color:var(--muted);margin-top:8px}
+  .card b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums;color:var(--bad)}
+  .card span{font-size:.84rem;display:block}
+  .card.found{border-color:#7a2a38;background:#24131f;transform:rotateY(360deg)}
+  .card.on{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+  .map{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .rep{border:1px solid var(--line);border-radius:12px;padding:12px;background:#0b1b2d;transition:background .35s,border-color .35s,transform .35s}
+  .rep b{display:block}
+  .rep span{font-size:.82rem;color:var(--muted)}
+  .rep.hit{border-color:var(--bad);background:#3a1620;transform:scale(1.04)}
+  .rep.hit span{color:#ffc4c4}
+  :focus-visible{outline:2px solid #fff;outline-offset:2px}
+  footer{color:var(--muted);font-size:.85rem;margin-top:18px}
+  a{color:var(--blue)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>The spec says one thing.<br>The data says another.</h1>
+  <p class="muted">Data profiling plus system analysis, on an invented policy table: find what is really in there, then find who it breaks.</p>
+
+  <div class="panel">
+    <h2>1. Scan 1,000 rows</h2>
+    <canvas id="heat" aria-label="Scan of a table: red cells break the spec"></canvas>
+    <div class="say" id="say" aria-live="polite">The spec calls this table clean. Run the profile.</div>
+    <button class="primary" id="run">&#9654; Run the profile</button>
+  </div>
+
+  <div class="panel">
+    <h2>2. What the profile found <span class="muted">(tap a column)</span></h2>
+    <div class="cols" id="cols"></div>
+  </div>
+
+  <div class="panel">
+    <h2>3. System analysis: who reads it?</h2>
+    <div class="map" id="map"></div>
+    <p class="muted" id="ask">Tap a finding to see what it breaks, and the question to take to the business.</p>
+  </div>
+
+  <footer>All data is invented. Built by <a href="https://www.linkedin.com/in/andrei-levitski" target="_blank" rel="noopener">Andrei Levitski</a>.</footer>
+</main>
+<script>
+(function(){
+  var N=1000, seed=11;
+  function rnd(){seed=(seed*16807)%2147483647; return seed/2147483647}
+  function pick(rate){var a=[]; for(var i=0;i<N;i++) a.push(rnd()<rate); return a}
+  var COLS=[
+    {n:'policy_id',spec:'Unique key',find:'rows repeat an ID',rate:.034,reps:[0,1,2,3],q:'Is a repeat a new version or a double load? Which one counts?'},
+    {n:'expiry_date',spec:'Real date, required',find:'rows say 9999-12-31',rate:.081,reps:[1,2],q:'Does 9999-12-31 mean open-ended, or unknown?'},
+    {n:'state',spec:'Two-letter code',find:'rows hold "N.J.", "Penn" or blank',rate:.057,reps:[3],q:'Who owns the code list, and where should bad values be stopped?'},
+    {n:'premium',spec:'Zero or more',find:'rows are negative',rate:.046,reps:[0,2],q:'Refunds, reversals or errors? Each one adds up differently.'},
+    {n:'cancel_flag',spec:'Y or N',find:'rows are empty',rate:.129,reps:[0,1],q:'Does empty mean active? Someone already assumed an answer.'}
+  ];
+  var REPS=[['Premium report','Monthly totals by line'],['Renewal list','Policies about to expire'],['Reserve feed','Input to actuarial work'],['Regulatory filing','Counts and premium by state']];
+  COLS.forEach(function(c){c.bad=pick(c.rate); c.count=c.bad.filter(Boolean).length});
+
+  var $=function(id){return document.getElementById(id)};
+  var scanned=0, sel=-1, timer=null;
+  var cards=COLS.map(function(c,i){
+    var b=document.createElement('button'); b.className='card'; b.setAttribute('aria-pressed','false');
+    b.innerHTML='<code>'+c.n+'</code><small>Spec says</small><span>'+c.spec+'</span><small>Data says</small><b>?</b><span class="f">not profiled yet</span>';
+    b.onclick=function(){select(i)}; $('cols').appendChild(b); return b;
+  });
+  var reps=REPS.map(function(r){
+    var d=document.createElement('div'); d.className='rep'; d.innerHTML='<b>'+r[0]+'</b><span>'+r[1]+'</span>'; $('map').appendChild(d); return d;
+  });
+  function reveal(i){
+    var c=COLS[i], el=cards[i], n=el.querySelector('b'), t0=performance.now();
+    el.classList.add('found'); el.querySelector('.f').textContent=c.find;
+    (function step(t){var p=Math.max(0,Math.min(1,(t-t0)/700)); n.textContent=Math.round(c.count*p); if(p<1) requestAnimationFrame(step)})(t0);
+  }
+  function select(i){
+    sel=i;
+    cards.forEach(function(c,k){c.classList.toggle('on',k===i); c.setAttribute('aria-pressed',k===i)});
+    reps.forEach(function(r,k){r.classList.toggle('hit',COLS[i].reps.indexOf(k)>=0)});
+    $('ask').textContent='Ask the business: '+COLS[i].q;
+    if(cards[i].querySelector('b').textContent==='?') reveal(i);
+    draw();
+  }
+
+  // Heat map: one column of cells per field, one small cell per row.
+  var cv=$('heat'), cx=cv.getContext('2d');
+  function draw(){
+    var W=cv.clientWidth,H=240,s=window.devicePixelRatio||1;
+    cv.width=Math.round(W*s); cv.height=H*s; cx.setTransform(s,0,0,s,0,0);
+    var gap=8, cw=(W-gap*4)/5, per=25, lines=N/per, top=18;
+    var w=cw/per, h=(H-top)/lines, limit=Math.floor(scanned*lines);
+    COLS.forEach(function(c,i){
+      var x=i*(cw+gap);
+      cx.globalAlpha=(sel<0||sel===i)?1:.35;
+      cx.fillStyle='#93a9c2'; cx.font=(W<500?'9px':'12px')+' system-ui'; cx.textAlign='left'; cx.fillText(c.n,x,11);
+      for(var r=0;r<N;r++){
+        var line=Math.floor(r/per);
+        cx.fillStyle=line<limit?(c.bad[r]?'#ff6b6b':'#1e6b56'):'#1a3350';
+        cx.fillRect(x+(r%per)*w,top+line*h,Math.max(1,w-1),Math.max(1,h-1));
+      }
+    });
+    cx.globalAlpha=1;
+    if(scanned>0&&scanned<1){cx.fillStyle='#3fc7ff'; cx.shadowColor='#3fc7ff'; cx.shadowBlur=14; cx.fillRect(0,top+scanned*(H-top),W,3); cx.shadowBlur=0}
+  }
+  $('run').onclick=function(){
+    cancelAnimationFrame(timer);
+    sel=-1; scanned=0;
+    cards.forEach(function(c){c.classList.remove('found','on'); c.querySelector('b').textContent='?'; c.querySelector('.f').textContent='not profiled yet'});
+    reps.forEach(function(r){r.classList.remove('hit')});
+    $('say').textContent='Scanning every row, not a sample...';
+    var t0=performance.now(), done=[];
+    var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (function step(t){
+      scanned=still?1:Math.max(0,Math.min(1,(t-t0)/5000)); draw();
+      COLS.forEach(function(c,i){if(!done[i]&&scanned>=(i+1)/6){done[i]=1; reveal(i); $('say').textContent=c.n+': the spec says "'+c.spec.toLowerCase()+'". '+c.count+' '+c.find+'.'}});
+      if(scanned<1) timer=requestAnimationFrame(step);
+      else $('say').textContent='Five "clean" columns, five surprises. Profile first, then design. Now tap a column to see who it breaks.';
+    })(t0);
+  };
+  window.addEventListener('resize',draw);
+  draw();
+})();
+</script>
+</body>
+</html>
