@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Month-end close: two reports, one gap</title>
+<style>
+body{margin:0;background:#07121f radial-gradient(circle at 50% 0,#123255,#07121f 70%) no-repeat;color:#eaf2fb;font:17px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+main{max-width:720px;margin:0 auto;padding:32px 16px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:0 0 8px}h1 span{color:#3fc7ff}
+p{color:#93a9c2}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{border:2px solid #1f3a57;border-radius:16px;background:#0b1b2d;padding:14px;text-align:center}
+.box b{display:block;font-size:clamp(22px,6vw,38px);font-variant-numeric:tabular-nums}.box small{color:#93a9c2}
+#gap{margin:14px 0;border-color:#ff6b6b}#gap b{color:#ff6b6b}#gap.ok{border-color:#3ddc97}#gap.ok b{color:#3ddc97}
+button{font:inherit;color:inherit;cursor:pointer}
+.cause{display:flex;justify-content:space-between;gap:12px;width:100%;margin:8px 0;padding:14px;border:2px solid #1f3a57;border-radius:12px;background:#0b1b2d;text-align:left}
+.cause:hover,.cause:focus-visible{border-color:#3fc7ff}
+.cause[aria-pressed=true]{border-color:#f5b841;background:#1b2233}
+.cause em{font-style:normal;white-space:nowrap;color:#f5b841;font-variant-numeric:tabular-nums}
+.why{display:none;margin:-4px 4px 12px}.why strong{color:#eaf2fb}
+#reset{background:none;border:1px solid #1f3a57;border-radius:8px;padding:8px 16px}
+#end{display:none;font-size:22px;color:#3ddc97;font-weight:700}
+a{color:#3fc7ff}
+</style></head><body><main>
+<h1>Month-end close.<br><span>Two reports. One gap.</span></h1>
+<p>Claims and Finance both report "paid losses" for the month. Tap each cause to explain the difference.</p>
+<div class="two"><div class="box"><small>Claims report</small><b>$5,080,300</b></div><div class="box"><small>Finance ledger</small><b>$4,812,300</b></div></div>
+<div class="box" id="gap" aria-live="polite"><small>Unexplained gap</small><b id="left">$268,000</b></div>
+<div id="list"></div>
+<p id="end">Gap explained: four definitions and one bug.</p>
+<button id="reset">Start over</button>
+<p><small>All data is invented. <a href="../">More demos</a></small></p>
+</main><script>
+var causes=[
+["Paid after Finance closed",118400,"Finance stopped on the 29th. Claims counts through the 31st.","Which cut-off date is official?"],
+["Voided checks",42750,"The ledger reversed them. The claims feed has not caught up.","Who tells the claims system a check was voided?"],
+["Recoveries netted",63900,"Finance subtracts salvage and subrogation. Claims shows the gross payment.","Is \"paid\" gross or net?"],
+["Adjuster fees",27300,"Claims includes expense payments. Finance books them in another account.","Does \"loss\" include expense?"],
+["A file loaded twice",15650,"One batch was loaded again after a restart. This one is a defect.","Why did the load accept the same file twice?"]];
+var money=function(n){return "$"+n.toLocaleString("en-US")},done={},list=document.getElementById("list");
+function update(){var left=268000,n=0;causes.forEach(function(c,i){if(done[i]){left-=c[1];n++}});
+document.getElementById("left").textContent=money(left);document.getElementById("gap").classList.toggle("ok",left===0);
+document.getElementById("end").style.display=n===causes.length?"block":"none"}
+causes.forEach(function(c,i){var b=document.createElement("button"),d=document.createElement("p");
+b.className="cause";b.setAttribute("aria-pressed","false");b.innerHTML="<span>"+c[0]+"</span><em>"+money(c[1])+"</em>";
+d.className="why";d.innerHTML=c[2]+"<br><strong>Ask the business: "+c[3]+"</strong>";
+b.onclick=function(){done[i]=true;b.setAttribute("aria-pressed","true");d.style.display="block";update()};
+list.appendChild(b);list.appendChild(d)});
+document.getElementById("reset").onclick=function(){done={};document.querySelectorAll(".cause").forEach(function(b){b.setAttribute("aria-pressed","false")});document.querySelectorAll(".why").forEach(function(d){d.style.display="none"});update()};
+</script></body></html>
