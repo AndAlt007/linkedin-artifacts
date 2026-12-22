@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Andrei Levitski: interactive data demos</title>
+<style>
+body{margin:0;background:#07121f radial-gradient(circle at 50% 0,#123255,#07121f 70%) no-repeat;color:#eaf2fb;font:17px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+main{max-width:920px;margin:0 auto;padding:48px 20px}
+h1{font-size:clamp(30px,6vw,52px);line-height:1.1;margin:0 0 12px}h1 span{color:#3fc7ff}
+p{color:#93a9c2;margin:0 0 32px}
+#g{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+a.c{display:block;padding:22px;border:2px solid #1f3a57;border-radius:16px;background:#0b1b2d;color:inherit;text-decoration:none;transition:.2s}
+a.c:hover,a.c:focus-visible{border-color:#3fc7ff;transform:translateY(-4px)}
+.c b{display:block;font-size:21px;margin:8px 0}.c small{color:#f5b841;letter-spacing:.08em;text-transform:uppercase}.c i{display:block;font-style:normal;color:#93a9c2}
+footer{margin-top:36px;color:#93a9c2;font-size:14px}
+</style></head><body><main>
+<h1>Data problems<br><span>you can click.</span></h1>
+<p>Small interactive demos by Andrei Levitski, senior data engineer. All data is invented.</p>
+<div id="g"></div>
+<footer>Each demo runs in your browser. Nothing is collected.</footer>
+</main><script>
+// One line per demo, newest first: folder, topic, title, one sentence.
+[["data-profiling","Data profiling","The spec says one thing. The data says another.","Scan 1,000 policy rows and see which reports each surprise breaks."],
+["ask-your-data","AI and metrics","Same question, two answers","Why an AI needs agreed metric definitions before it answers finance questions."]]
+.forEach(([f,t,n,d])=>{const a=document.createElement("a");a.className="c";a.href=f+"/";a.innerHTML=`<small>${t}</small><b>${n}</b><i>${d}</i>`;document.getElementById("g").appendChild(a)});
+</script></body></html>
