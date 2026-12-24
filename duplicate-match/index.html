@@ -1,0 +1,59 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Case file #004: how many customers is this?</title><style>body{margin:0;background:#5c3b1f;color:#fbf6e6;font:700 17px/1.5 "Courier New",monospace;text-align:center}canvas{width:100%;max-width:720px;height:auto;display:block;margin:auto}button{font:inherit;margin:6px;padding:12px 18px;border:0;border-radius:4px;background:#ffe66d;color:#2b2420;cursor:pointer}a{color:#ffe66d}</style></head><body><canvas id="cv" width="1080" height="1080" role="img" aria-label="Four customer records from CRM, billing, claims and a web form. Three are the same person; one only shares the name."></canvas><p><button id="next"></button></p><p>All data is invented. <a href="../">More demos</a></p><script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1080;
+const TW='"Courier New", Courier, monospace',MK='"Segoe Print", "Comic Sans MS", cursive';
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-Math.pow(1-clamp(v),3);
+function T(s,a,b,size,col,o={}){x.font=(o.w||700)+' '+size+'px '+(o.f||TW);x.fillStyle=col;x.textAlign=o.al||'left';x.fillText(s,a,b)}
+// cork background, fixed speckles
+const bg=document.createElement('canvas');bg.width=bg.height=W;{const g=bg.getContext('2d');g.fillStyle='#a8743f';g.fillRect(0,0,W,W);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+for(let i=0;i<14000;i++){g.fillStyle=['#8d5c2e','#bd8a52','#7a4d25','#c99a63'][i%4];g.globalAlpha=.55;g.beginPath();g.arc(r()*W,r()*W,1+r()*3,0,7);g.fill()}}
+const CARDS=[
+ {src:'CRM',x:50,y:215,rot:-.035,l:["Katherine O'Neil","14 Maple Ave","(555) 014-2290","k.oneil@example.com","born 03/12/1984"]},
+ {src:'BILLING',x:570,y:200,rot:.03,l:["Kathy Oneil","14 Maple Avenue","5550142290","(no email)","born 03/12/1984"]},
+ {src:'CLAIMS',x:60,y:600,rot:.025,l:["ONEIL, KATHERINE M","14 MAPLE AV.","(no phone)","K.ONEIL@EXAMPLE.COM","born 03/12/1984"]},
+ {src:'WEB FORM',x:575,y:615,rot:-.03,l:["Katherine O'Neil","902 Birch Rd","(555) 077-8100","kate.on@example.net","born 11/30/1997"]}];
+const CW=455,CH=300;
+function pt(i,line){const c=CARDS[i],dx=-CW/2+200,dy=-CH/2+92+line*42,cx=c.x+CW/2,cy=c.y+CH/2;return [cx+dx*Math.cos(c.rot)-dy*Math.sin(c.rot),cy+dx*Math.sin(c.rot)+dy*Math.cos(c.rot)]}
+const CLUES=[{t:5,line:2,a:0,b:1,txt:"Clue 1: same phone, once you drop the ( ) -"},
+ {t:9,line:3,a:0,b:2,txt:"Clue 2: same email, ignore CAPITALS"},
+ {t:13,line:1,a:1,b:2,txt:"Clue 3: Ave = Avenue = AV."},
+ {t:17,line:0,a:0,b:1,txt:"Clue 4: Kathy is a Katherine"}];
+const TWIST=21,END=28,TOTAL=33;
+function card(i,t){const c=CARDS[i],p=ease((t-.4-i*.35)/.6);if(!p)return;x.save();x.translate(c.x+CW/2,c.y+CH/2-(1-p)*60);x.rotate(c.rot);x.globalAlpha=p;
+ x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=18;x.shadowOffsetY=10;x.fillStyle='#fbf6e6';x.fillRect(-CW/2,-CH/2,CW,CH);x.shadowColor='transparent';
+ x.strokeStyle='#d9534f';x.lineWidth=2;x.beginPath();x.moveTo(-CW/2,-CH/2+62);x.lineTo(CW/2,-CH/2+62);x.stroke();
+ T('SOURCE: '+c.src,-CW/2+24,-CH/2+44,25,'#7a5b36');
+ c.l.forEach((s,j)=>{const hot=CLUES.some(k=>k.line===j&&(k.a===i||k.b===i||(j===1&&i<3)||(j===0&&i===2))&&t>=k.t&&t<TWIST&&i<3);
+  const tw=i===3&&t>=TWIST+1&&(j===1||j===4);
+  x.font='700 27px '+TW;const w=x.measureText(s).width;
+  if(hot||tw){x.fillStyle=tw?'rgba(217,83,79,.35)':'rgba(255,221,0,.55)';x.fillRect(-CW/2+20,-CH/2+80+j*42,w+10,34)}
+  T(s,-CW/2+25,-CH/2+106+j*42,27,'#2b2420')});
+ x.fillStyle='#c62828';x.beginPath();x.arc(0,-CH/2+8,13,0,7);x.fill();x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.arc(-4,-CH/2+4,4,0,7);x.fill();x.restore()}
+const PINS={'0-1':[[497,300],[583,292]],'0-2':[[120,512],[128,606]],'1-2':[[590,488],[492,608]]};
+function string(a,b,p){if(!p)return;const [[x1,y1],[x2,y2]]=PINS[a+'-'+b];
+ x.strokeStyle='#c62828';x.lineWidth=7;x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=5;x.shadowOffsetY=4;x.beginPath();x.moveTo(x1,y1);x.lineTo(x1+(x2-x1)*p,y1+(y2-y1)*p);x.stroke();x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;
+ x.fillStyle='#c62828';[[x1,y1],...(p===1?[[x2,y2]]:[])].forEach(q=>{x.beginPath();x.arc(q[0],q[1],10,0,7);x.fill()})}
+function stamp(s,a,b,size,col,t0,t,rot){const p=ease((t-t0)/.35);if(!p)return;x.save();x.translate(a,b);x.rotate(rot);const k=1+(1-p)*1.6;x.scale(k,k);x.globalAlpha=p;
+ x.font='900 '+size+'px Impact, '+TW;const w=x.measureText(s).width+44;x.fillStyle='rgba(251,246,230,.93)';x.fillRect(-w/2,-size*.75,w,size*1.3);x.strokeStyle=col;x.lineWidth=8;x.strokeRect(-w/2,-size*.75,w,size*1.3);T(s,0,size*.28,size,col,{al:'center',f:'Impact, '+TW,w:900});x.restore()}
+function strip(s,y,size,col='#2b2420',bgc='#fbf6e6',f=TW){x.font='700 '+size+'px '+f;const w=x.measureText(s).width+50;x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=12;x.shadowOffsetY=6;x.fillStyle=bgc;x.fillRect(W/2-w/2,y-size-10,w,size+32);x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;T(s,W/2,y+2,size,col,{al:'center',f})}
+function draw(t){x.globalAlpha=1;x.drawImage(bg,0,0);
+ if(t>=END){const p=ease((t-END)/.6);x.globalAlpha=p;x.fillStyle='#fbf6e6';x.fillRect(90,200,900,680);x.strokeStyle='#d9534f';x.lineWidth=3;x.strokeRect(112,222,856,636);
+  T('CASE CLOSED',540,320,70,'#2b2420',{al:'center'});T('Report said:  4 customers',540,450,44,'#7a5b36',{al:'center'});T('Truth:  2 customers',540,530,56,'#c62828',{al:'center'});
+  T('Who would YOU have merged?',540,660,46,'#2b2420',{al:'center',f:MK});T('Try it: link in the first comment',540,750,34,'#7a5b36',{al:'center'});T('All data is invented  ·  Andrei Levitski',540,825,26,'#7a5b36',{al:'center'});x.globalAlpha=1;return}
+ strip('CASE FILE #004',78,34,'#c62828');strip('How many customers is this?',152,48);
+ CARDS.forEach((c,i)=>card(i,t));
+ CLUES.forEach(k=>string(k.a,k.b,ease((t-k.t-.3)/.9)));
+ const k=[...CLUES].reverse().find(k=>t>=k.t);
+ if(t<5){if(t>2.4)strip('The report says: 4. Let us investigate.',985,34,'#2b2420','#ffe66d',MK)}
+ else if(t<TWIST)strip(k.txt,985,32,'#2b2420','#ffe66d',MK);
+ else if(t<TWIST+4)strip('Wait. Same name as the CRM card...',985,34,'#2b2420','#ffe66d',MK);
+ else strip('...but another address and birthday.',985,34,'#2b2420','#ffe66d',MK);
+ stamp('SAME PERSON',318,558,52,'#1b7f46',19,t,-.14);
+ stamp('NOT HER',948,942,50,'#c62828',TWIST+3.2,t,.16);
+ T('All data is invented',540,1064,22,'#fbf6e6',{al:'center'});
+}
+const STOPS=[4,7.5,11.5,15.5,20.5,23,27.5,32],LABELS=['Find clue 1','Find clue 2','Find clue 3','Find clue 4','Check the 4th card','Is it her?','Close the case','Reopen the case'];
+let step=0,now=0,anim;const btn=document.getElementById('next');
+function go(to){cancelAnimationFrame(anim);const from=now,s=performance.now(),dur=Math.min(2,to-from)*1000;(function f(){const p=Math.min(1,(performance.now()-s)/dur);now=from+(to-from)*p;draw(now);if(p<1)anim=requestAnimationFrame(f)})()}
+btn.onclick=()=>{step=(step+1)%STOPS.length;if(!step)now=0;btn.textContent=LABELS[step];go(STOPS[step])};
+btn.textContent=LABELS[0];go(STOPS[0]);
+</script></body></html>
