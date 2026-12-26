@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your best year may just be your youngest</title></head><body style="margin:0;background:#10261c"><canvas id="cv" width="1080" height="1080" style="width:min(100%,720px);display:block;margin:auto"></canvas><script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1080;
+const SE='Georgia, "Times New Roman", serif';
+const BG='#10261c',CREAM='#f4e8cd',AMBER='#ffb648',SAP='#8fd694';
+const YEARS=[2021,2022,2023,2024,2025],PAID=[[4,6.4,7.6,8.2,8.4],[4.4,7,8.4,9],[4.7,7.5,9],[5,8.1],[5.2]];
+const F=[0,1,2,3].map(j=>{const r=PAID.filter(p=>p.length>j+1);return r.reduce((s,p)=>s+p[j+1],0)/r.reduce((s,p)=>s+p[j],0)});
+const FULL=PAID.map(p=>{const a=[...p];while(a.length<5)a.push(a[a.length-1]*F[a.length-1]);return a});
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-Math.pow(1-clamp(v),3);
+function T(s,a,b,size,col,o={}){x.font=(o.i?'italic ':'')+(o.w||700)+' '+size+'px '+SE;x.fillStyle=col;x.textAlign='center';x.fillText(s,a,b)}
+const CX=[120,330,540,750,960],CY=600,K=9;
+function ringPath(cx,cy,r,seed){x.beginPath();for(let a=0;a<=6.30;a+=.1){const q=r*(1+.025*Math.sin(3*a+seed)+.015*Math.sin(7*a+seed*2));const px=cx+q*Math.cos(a),py=cy+q*Math.sin(a);a?x.lineTo(px,py):x.moveTo(px,py)}x.closePath()}
+// age = years of actual rings shown (0..5), proj = years of projection shown
+function tree(i,age,proj){const cx=CX[i],v=FULL[i],n=PAID[i].length,val=a=>{if(a<=0)return 0;const j=Math.floor(a),f=a-j,lo=j?v[j-1]:0;return f?lo+(v[j]-lo)*f:lo};
+ if(proj>n){const r=val(proj)*K;x.setLineDash([8,7]);x.strokeStyle=AMBER;x.lineWidth=4;ringPath(cx,CY,r,i);x.fillStyle='rgba(255,182,72,.16)';x.fill();x.stroke();x.setLineDash([])}
+ const a=Math.min(age,n);if(a<=0)return 0;
+ x.fillStyle='#5b3a21';ringPath(cx,CY,val(a)*K+6,i);x.fill();
+ for(let k=Math.ceil(a);k>=1;k--){const r=val(Math.min(k,a))*K;x.fillStyle=k%2?'#e0b77a':'#cd9c5c';ringPath(cx,CY,r,i);x.fill();x.strokeStyle='#7a5030';x.lineWidth=2.5;x.stroke()}
+ x.fillStyle='#7a5030';x.beginPath();x.arc(cx,CY,3,0,7);x.fill();return val(a)}
+const money=v=>'$'+v.toFixed(1)+'M';
+function labels(vals,cols){YEARS.forEach((y,i)=>{T(String(y),CX[i],760,34,CREAM);if(vals[i])T(money(vals[i]),CX[i],808,36,cols[i]||CREAM)})}
+const TOTAL=36;
+function draw(t){x.setLineDash([]);x.fillStyle=BG;x.fillRect(0,0,W,W);
+ for(let r=80;r<900;r+=46){x.strokeStyle='rgba(244,232,205,.035)';x.lineWidth=3;ringPath(1080,0,r,2);x.stroke()}
+ if(t>=30){const p=ease((t-30)/.6);x.globalAlpha=p;T('Your best year',540,330,82,CREAM);T('may just be',540,430,82,CREAM);T('your youngest.',540,530,82,AMBER);
+  T('Compare years at the same age.',540,670,44,SAP);T('Try it: link in the first comment',540,750,34,CREAM);T('Invented data · chain-ladder illustration',540,900,30,CREAM,{w:400});T('Andrei Levitski',540,948,30,CREAM,{w:400});x.globalAlpha=1;return}
+ let vals=[],cols=[],h1,h2,foot;
+ if(t<9){h1='Which year was the best?';h2='Paid claims so far, one tree per accident year';
+  YEARS.forEach((y,i)=>{vals[i]=tree(i,PAID[i].length*ease((t-.6-i*.3)/2),0)});if(t>5.5){cols[4]=SAP;foot='Looks like 2025. By a mile.'}}
+ else if(t<18){h1='Not so fast.';h2='One ring = one year of payments';
+  const p=ease((t-10.5)/3);YEARS.forEach((y,i)=>{vals[i]=tree(i,PAID[i].length-(PAID[i].length-1)*p,0)});if(t>14){cols=Array(5).fill(CREAM);cols[4]=AMBER;foot='At the same age, 2025 is the HIGHEST.'}else foot='Rewind every year to age one...'}
+ else{h1='Now let them grow.';h2='Dashed = projected from how older years developed';
+  const p=ease((t-20)/6);YEARS.forEach((y,i)=>{const n=PAID[i].length,to=n+(5-n)*p;tree(i,n,to);const j=Math.floor(to),f=to-j;vals[i]=f?FULL[i][j-1]+(FULL[i][j]-FULL[i][j-1])*f:FULL[i][j-1];if(i&&p>0)cols[i]=AMBER});
+  if(t>26.3){foot='2025: from "best" to about '+money(FULL[4][4])+'.'}}
+ T(h1,540,160,70,CREAM);T(h2,540,235,34,SAP,{w:400,i:true});labels(vals,cols);if(foot)T(foot,540,930,42,AMBER);
+ T('Invented data · paid losses · illustration',540,1045,24,CREAM,{w:400})}
+const q=new URLSearchParams(location.search);
+async function record(){const type=['video/mp4;codecs=avc1.42E01F','video/mp4;codecs=avc1','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+ draw(0);const rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:3e6}),parts=[];rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start();
+ const s=performance.now();await new Promise(res=>{const id=setInterval(()=>{const t=(performance.now()-s)/1000;draw(Math.min(t,TOTAL-.01));if(t>=TOTAL){clearInterval(id);res()}},33)});rec.stop();await done;
+ await fetch('/save',{method:'POST',body:new Blob(parts,{type})})}
+if(q.has('t'))draw(+q.get('t'));else if(q.has('rec'))record();else{const t0=performance.now();(function loop(){draw(((performance.now()-t0)/1000)%TOTAL);requestAnimationFrame(loop)})()}
+</script><div style="max-width:720px;margin:24px auto;padding:0 16px;font:17px Georgia,serif;color:#f4e8cd">
+<h2>The triangle behind the trees</h2><p>Cumulative paid losses, $M. White = actual, amber = projected.</p>
+<table id="tri" style="width:100%;border-collapse:collapse;text-align:right"></table>
+<p>Method: basic chain ladder with volume-weighted age-to-age factors: <span id="f"></span>. It assumes recent years develop like older ones and adds no tail after year 5. Real reserving uses more judgement and more methods. All data is invented.</p></div>
+<script>document.getElementById('tri').innerHTML='<tr><th>Accident year</th>'+[1,2,3,4,5].map(a=>'<th>Age '+a+'</th>').join('')+'</tr>'+YEARS.map((y,i)=>'<tr><td>'+y+'</td>'+FULL[i].map((v,j)=>'<td style="padding:6px;border-top:1px solid #3c5a4a;color:'+(j<PAID[i].length?'#f4e8cd':'#ffb648')+'">'+v.toFixed(1)+'</td>').join('')+'</tr>').join('');
+document.getElementById('f').textContent=F.map(v=>v.toFixed(3)).join(', ')</script></body></html>
