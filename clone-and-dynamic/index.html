@@ -1,0 +1,64 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Snowflake power-ups: zero-copy clone and dynamic tables</title></head><body style="margin:0;background:#17092b"><canvas id="cv" width="1080" height="1080" style="width:min(100%,720px);display:block;margin:auto"></canvas><script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1080;
+const F='Consolas, "Courier New", monospace';
+const BG='#17092b',CY='#3ef0ff',MG='#ff3ea5',YL='#ffe44d',GR='#5cff8f',WH='#ffffff',DIM='#8c7bb0';
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-Math.pow(1-clamp(v),3);
+function T(s,a,b,size,col,al='center'){x.font='700 '+size+'px '+F;x.textAlign=al;x.fillStyle=col;x.fillText(s,a,b)}
+function H(s,y,size,col){T(s,546,y+6,size,'#000');T(s,540,y,size,col)}
+function box(a,b,w,h,col,fill){x.fillStyle=fill||'#2a1548';x.fillRect(a,b,w,h);x.fillStyle=col;x.fillRect(a,b-8,w,8);x.fillRect(a,b+h,w,8);x.fillRect(a-8,b,8,h);x.fillRect(a+w,b,8,h)}
+function code(lines,y,cols){box(70,y,940,lines.length*46+30,DIM,'#05010c');lines.forEach((l,i)=>T(l,100,y+50+i*46,32,(cols&&cols[i])||GR,'left'))}
+const bg=document.createElement('canvas');bg.width=bg.height=W;{const g=bg.getContext('2d');g.fillStyle=BG;g.fillRect(0,0,W,W);let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let i=0;i<160;i++){g.fillStyle=['#fff','#3ef0ff','#ff3ea5'][i%3];g.globalAlpha=.25+r()*.4;const z=r()<.1?8:4;g.fillRect(Math.floor(r()*W/8)*8,Math.floor(r()*W/8)*8,z,z)}}
+// micro-partition block
+function blk(a,b,col){x.fillStyle=col;x.fillRect(a,b,84,84);x.fillStyle='rgba(255,255,255,.45)';x.fillRect(a,b,84,10);x.fillRect(a,b,10,84);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(a,b+74,84,10);x.fillRect(a+74,b,10,84)}
+function level1(t){H('LEVEL 1: ZERO-COPY CLONE',110,58,CY);
+ T('PROD table',250,215,40,YL);for(let i=0;i<6;i++)blk(150+(i%2)*110,250+Math.floor(i/2)*105,CY);
+ const p=ease((t-2)/1.2);
+ if(p){x.globalAlpha=p;T('DEV clone',830,215,40,YL);
+  const changed=t>5.6;for(let i=0;i<6;i++){const a=730+(i%2)*110,b=250+Math.floor(i/2)*105;
+   if(changed&&i===3){const q=ease((t-5.6)/.6);blk(a,b-(1-q)*60,MG)}else{x.setLineDash([10,8]);x.strokeStyle=CY;x.lineWidth=5;x.strokeRect(a+4,b+4,76,76);x.setLineDash([]);T('→',a+42,b+56,40,CY)}}
+  for(let k=0;k<3;k++){const y=292+k*105;x.fillStyle=DIM;for(let a=380;a<710;a+=28)x.fillRect(a+((t*40)%28),y,12,6)}
+  x.globalAlpha=1}
+ if(t>2)code(['CREATE TABLE dev CLONE prod;'],610);
+ const n=t>5.6?1:0;
+ if(t>3){T('New data stored:',540,790,44,WH);H(n?'1 block':'0 blocks',870,80,n?MG:GR)}
+ if(t>3)T(t<5.6?'DEV just points at the same data.':'Change DEV. Only the change is new.',540,970,40,YL)}
+const PX=[70,415,760];
+function pipe(y,labels,opt={}){labels.forEach((l,i)=>{const off=opt.paused&&opt.paused[i];box(PX[i],y,250,120,off?DIM:opt.col||CY);T(l,PX[i]+125,y+55,38,off?DIM:WH);T(off?'|| PAUSED':(i?'dynamic table':'table'),PX[i]+125,y+100,28,off?MG:GR);
+  if(i<2){x.fillStyle=DIM;for(let a=PX[i]+262;a<PX[i+1]-20;a+=24)x.fillRect(a,y+58,12,8);T('▶',PX[i+1]-18,y+72,30,DIM)}})}
+function coins(y,t,from,to){for(let k=0;k<3;k++){const u=((t*.45+k/3)%1);const a=195+(885-195)*u;if(a<from||a>to)continue;x.fillStyle=YL;x.fillRect(a-14,y-14,28,28);x.fillStyle='#b8860b';x.fillRect(a-4,y-8,8,16)}}
+function level2(t){H('LEVEL 2: DYNAMIC TABLES',110,58,MG);
+ code(['CREATE DYNAMIC TABLE clean','  TARGET_LAG = \'1 minute\'','  WAREHOUSE  = transform_wh','AS SELECT ... FROM raw;'],170);
+ pipe(480,['RAW','CLEAN','REPORT']);if(t>2.5)coins(460,t,195,885);
+ if(t>3){H('No task. No stream.',740,56,YL);H('No schedule to write.',810,56,YL)}
+ if(t>6)T('You say WHAT and HOW FRESH.',540,910,44,WH);
+ if(t>7.5)T('Snowflake handles the refresh.',540,970,44,GR)}
+function combo(t){H('BONUS: COMBO MOVE',110,64,YL);
+ T('PROD',70,215,36,CY,'left');pipe(240,['RAW','CLEAN','REPORT']);coins(220,t,195,885);
+ if(t>1.2)code(['CREATE SCHEMA dev CLONE prod;'],410);
+ if(t>2.4){const awake=t>8.2;T('DEV',70,565,36,MG,'left');pipe(590,['RAW','CLEAN','REPORT'],{col:MG,paused:[false,!awake,!(t>8.8)]});if(t>9)coins(570,t,195,885)}
+ if(t>3.4&&t<6.6){H('SURPRISE!',810,70,MG);T('Cloned dynamic tables start PAUSED.',540,880,42,WH)}
+ if(t>6.6){code(['ALTER DYNAMIC TABLE dev.clean RESUME;'],760);T(t<8.8?'Wake the first one...':'...and the one downstream follows.',540,910,40,YL)}
+ if(t>10){T('Check your SQL: a full name like prod.raw',540,975,34,WH);T('still reads PROD from inside DEV.',540,1018,34,WH)}}
+function end(t){H('CLONE IT.',250,110,CY);H('BREAK IT.',380,110,MG);H('PROD STAYS PUT.',510,88,GR);
+ T('A test copy of the pipeline, without',540,640,40,WH);T('copying the data first.',540,695,40,WH);
+ T('Fine print: target lag is best-effort.',540,800,30,DIM);T('Refreshes use compute. Changed data uses storage.',540,840,30,DIM);
+ T('Details: link in the first comment',540,920,36,YL);T('Illustration · Andrei Levitski',540,975,28,DIM)}
+const TOTAL=42;
+function draw(t){x.globalAlpha=1;x.setLineDash([]);x.drawImage(bg,0,0);
+ if(t<3.5){H('SNOWFLAKE',400,130,CY);H('POWER-UPS',540,130,MG);if(Math.floor(t*3)%2===0)T('▶ PRESS START',540,700,52,YL);T('zero-copy clone + dynamic tables',540,800,38,WH)}
+ else if(t<13)level1(t-3.5);else if(t<23.5)level2(t-13);else if(t<36.5)combo(t-23.5);else end(t-36.5);
+ if(t<36.5)T('illustration, not a live Snowflake run',540,1064,22,DIM)}
+const q=new URLSearchParams(location.search);
+async function record(){const type=['video/mp4;codecs=avc1.42E01F','video/mp4;codecs=avc1','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+ draw(0);const rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:3e6}),parts=[];rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start();
+ const s=performance.now();await new Promise(res=>{const id=setInterval(()=>{const t=(performance.now()-s)/1000;draw(Math.min(t,TOTAL-.01));if(t>=TOTAL){clearInterval(id);res()}},33)});rec.stop();await done;
+ await fetch('/save',{method:'POST',body:new Blob(parts,{type})})}
+if(q.has('t'))draw(+q.get('t'));else if(q.has('rec'))record();else{const t0=performance.now();(function loop(){draw(((performance.now()-t0)/1000)%TOTAL);requestAnimationFrame(loop)})()}
+</script><div style="max-width:720px;margin:24px auto;padding:0 16px;font:17px Consolas,monospace;color:#fff;line-height:1.5">
+<h2>The details behind the power-ups</h2><ul>
+<li>A clone shares the source's micro-partitions. Storage is added when data in the clone or source changes. Cloning large objects is not instantaneous.</li>
+<li>A dynamic table is defined by a query and a target lag (minimum 60 seconds). The lag is best-effort, not a guarantee. Refreshes use warehouse compute. Not every query can refresh incrementally.</li>
+<li>Cloned dynamic tables are suspended. Resuming an upstream table also resumes downstream tables that were paused by the clone. The first refresh may be a full one.</li>
+<li>In a cloned schema, unqualified names resolve to the clone. Fully qualified names still point to the original.</li></ul>
+<p>Snowflake docs: <a style="color:#3ef0ff" href="https://docs.snowflake.com/en/sql-reference/sql/create-clone">CREATE ... CLONE</a> · <a style="color:#3ef0ff" href="https://docs.snowflake.com/en/user-guide/dynamic-tables/target-lag">target lag</a> · <a style="color:#3ef0ff" href="https://docs.snowflake.com/en/user-guide/dynamic-tables/cloning">cloning dynamic tables</a></p></div></body></html>
