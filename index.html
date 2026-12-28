@@ -24,7 +24,12 @@ footer{margin-top:36px;color:#93a9c2;font-size:14px}
 <footer>Each demo runs in your browser. Nothing is collected.</footer>
 </main><script>
 // One line per demo, newest first: folder, topic, title, one sentence.
-[["month-end-close","Finance reporting","Month-end close. Two reports. One gap.","Explain a $268,000 difference between Claims and Finance, one cause at a time."],
+[["clone-and-dynamic","Snowflake","Zero-copy clone and dynamic tables","Two features that work together, and two things that can surprise you."],
+["claims-triangle","Insurance claims","Your best year may just be your youngest","See why a claims development triangle changes what last year looks like."],
+["meaning-join","Snowflake Cortex","Join on meaning","Put AI_FILTER in a join condition, and watch the number of pairs it checks."],
+["duplicate-match","Data matching","Case file #004: how many customers is this?","Four records, three the same person and one that only shares the name."],
+["semantic-layer","Semantic layer","One question, one answer","How a semantic layer keeps a metric meaning the same thing every time it is asked."],
+["month-end-close","Finance reporting","Month-end close. Two reports. One gap.","Explain a $268,000 difference between Claims and Finance, one cause at a time."],
 ["data-profiling","Data profiling","The spec says one thing. The data says another.","Scan 1,000 policy rows and see which reports each surprise breaks."],
 ["ask-your-data","AI and metrics","Same question, two answers","Why an AI needs agreed metric definitions before it answers finance questions."]]
 .forEach(([f,t,n,d])=>{const a=document.createElement("a");a.className="c";a.href=f+"/";a.innerHTML=`<small>${t}</small><b>${n}</b><i>${d}</i>`;document.getElementById("g").appendChild(a)});
