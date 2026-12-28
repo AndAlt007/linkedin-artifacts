@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Snowflake Time Travel: the undo button has an expiry date</title></head><body style="margin:0;background:#101014"><canvas id="cv" width="1080" height="1080" role="img" aria-label="A videotape-style animation: rows are deleted, rewound with Snowflake Time Travel, and the limits of the retention period are shown." style="width:min(100%,720px);display:block;margin:auto"></canvas><p style="text-align:center;font:16px/1.8 Segoe UI,sans-serif;color:#f4f1e8;padding:0 16px">Snowflake docs: <a style="color:#35d0ba" href="https://docs.snowflake.com/en/user-guide/data-time-travel">Time Travel</a> · <a style="color:#35d0ba" href="https://docs.snowflake.com/en/user-guide/data-failsafe">Fail-safe</a><br>All data is invented. <a style="color:#35d0ba" href="../">More demos</a></p><script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1080;
+const F='"Courier New", Consolas, monospace';
+const BG='#101014',WH='#f4f1e8',YL='#ffd23f',RD='#ff5247',TL='#35d0ba',BL='#5b7cff',DIM='#7d7a86';
+const clamp=v=>Math.max(0,Math.min(1,v));
+function T(s,a,b,size,col,al='center'){x.font='700 '+size+'px '+F;x.textAlign=al;x.fillStyle=col;x.fillText(s,a,b)}
+function H(s,y,size,col){T(s,536,y,size,'rgba(255,82,71,.75)');T(s,544,y,size,'rgba(53,208,186,.75)');T(s,540,y,size,col||WH)}
+function stripes(y){[RD,'#ff8c42',YL,TL,BL].forEach((c,i)=>{x.fillStyle=c;x.fillRect(0,y+i*14,W,14)})}
+function code(lines,y){x.fillStyle='#000';x.fillRect(60,y,960,lines.length*48+34);x.strokeStyle=DIM;x.lineWidth=3;x.strokeRect(60,y,960,lines.length*48+34);lines.forEach((l,i)=>T(l,90,y+52+i*48,32,TL,'left'))}
+const ROWS=[['POL-1001','Auto','active'],['POL-1002','Home','active'],['POL-1003','Auto','lapsed'],['POL-1004','Umbrella','active'],['POL-1005','Home','active']];
+function table(y,n){x.fillStyle='#1b1b24';x.fillRect(150,y,780,330);T('policies',150,y-16,32,YL,'left');T(Math.round(n)+' of 5 rows',930,y-16,32,n<5?RD:TL,'right');
+ ROWS.forEach((r,i)=>{const b=y+52+i*62;if(i<n){T(r[0],190,b,34,WH,'left');T(r[1],520,b,34,WH,'left');T(r[2],760,b,34,WH,'left')}else{x.fillStyle='#2b2b36';x.fillRect(190,b-26,700,30)}})}
+function osd(label,col){T(label,60,80,44,col||WH,'left');T('SP',1020,80,44,WH,'right')}
+function noise(t,a){let s=Math.floor(t*30)+7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<a;i++){x.fillStyle='rgba(255,255,255,'+(r()*.35)+')';x.fillRect(r()*W,r()*W,r()*160,3)}}
+function intro(t){stripes(190);H('SNOWFLAKE',420,120);H('TIME TRAVEL',545,120,YL);T('Your data has a rewind button.',540,700,44,WH);T('It also has an expiry date.',540,765,44,RD);stripes(880)}
+function oops(t){const gone=clamp((t-2.2)/1.6);osd('▶ PLAY');H('THE OOPS',190,76,RD);table(290,5-gone*5);
+ if(t>1)code(['DELETE FROM policies;'],670);
+ if(t>4){T('No WHERE clause.',540,860,52,WH);T('Every row is gone.',540,930,52,RD)}}
+function rewind(t){const back=clamp((t-2.4)/2);osd('◀◀ REW',YL);H('REWIND',190,76,YL);table(290,back*5);if(back>0&&back<1)noise(t,90);
+ code(['CREATE TABLE policies_fixed','  CLONE policies','  BEFORE (STATEMENT => \'<query id>\');'],660);
+ if(t>5){T('The table as it was just before',540,900,42,WH);T('that DELETE ran. No restore job.',540,955,42,WH)}}
+function drop(t){osd(t<3?'■ STOP':'▶ PLAY',t<3?RD:WH);H('DROPPED IT?',190,76,t<3?RD:TL);
+ if(t<3){x.fillStyle=BL;x.fillRect(150,290,780,330);T('NO SIGNAL',540,475,72,WH)}else table(290,5);
+ if(t>.5)code(['DROP TABLE policies;'],670);if(t>3)code(['UNDROP TABLE policies;'],780);
+ if(t>4.5)T('One line brings it back.',540,970,46,YL)}
+function reel(a,b,r,t){x.strokeStyle=WH;x.lineWidth=10;x.beginPath();x.arc(a,b,r,0,7);x.stroke();for(let i=0;i<3;i++){const g=t*2+i*2.094;x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.cos(g)*r,b+Math.sin(g)*r);x.stroke()}}
+function bar(y,label,frac,col,value,t,start){const q=clamp((t-start)/.8);if(!q)return;T(label,90,y,32,WH,'left');x.fillStyle='#2b2b36';x.fillRect(90,y+18,900,44);x.fillStyle=col;x.fillRect(90,y+18,Math.max(10,900*frac*q),44);T(value,990,y,32,col,'right')}
+function tape(t){osd('⏱ TAPE LENGTH',YL);H('THE CATCH',190,76,RD);reel(400,300,62,t);reel(680,300,62,t);
+ bar(440,'Default, every account',1/90,RD,'1 day',t,.8);
+ bar(560,'Standard edition, the most',1/90,RD,'1 day',t,2.4);
+ bar(680,'Enterprise, permanent tables',1,TL,'up to 90 days',t,4);
+ bar(800,'Transient and temporary tables',1/90,RD,'1 day at most',t,5.6);
+ if(t>7.4){T('Longer retention is something you set.',540,940,38,YL);T('It also costs storage.',540,990,38,YL)}}
+function after(t){osd('⏏ EJECT',RD);H('AFTER THE TAPE ENDS',220,62,WH);
+ if(t>.8){T('Permanent tables get 7 days of',540,370,46,WH);H('FAIL-SAFE',480,100,YL)}
+ if(t>3){T('You cannot query it.',540,620,46,WH);T('Only Snowflake Support can try to recover,',540,690,38,WH);T('and it can take hours to days.',540,740,38,WH)}
+ if(t>6){T('So check your retention',540,880,50,TL);T('before you need it.',540,945,50,TL)}}
+function end(t){stripes(130);H('REWIND: YES.',390,100,TL);H('FOREVER: NO.',520,100,RD);code(['ALTER TABLE policies SET','  DATA_RETENTION_TIME_IN_DAYS = 14;'],610);T('(more than 1 day needs Enterprise)',540,790,32,DIM);
+ T('Details: link in the first comment',540,890,36,YL);T('Illustration · Andrei Levitski',540,950,28,DIM)}
+const S=[[intro,4],[oops,6.5],[rewind,8],[drop,7],[tape,10.5],[after,9],[end,6]],TOTAL=S.reduce((a,s)=>a+s[1],0);
+function draw(t){x.fillStyle=BG;x.fillRect(0,0,W,W);let u=t,i=0;while(i<S.length-1&&u>=S[i][1])u-=S[i++][1];S[i][0](u);
+ x.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<W;y+=6)x.fillRect(0,y,W,2);if(i&&u<.3)noise(t,140);
+ if(i<S.length-1)T('illustration, not a live Snowflake run',540,1058,22,DIM)}
+const q=new URLSearchParams(location.search);
+async function record(){const type=['video/mp4;codecs=avc1.42E01F','video/mp4;codecs=avc1','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+ draw(0);const rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:3e6}),parts=[];rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start();
+ const s=performance.now();await new Promise(res=>{const id=setInterval(()=>{const t=(performance.now()-s)/1000;draw(Math.min(t,TOTAL-.01));if(t>=TOTAL){clearInterval(id);res()}},33)});rec.stop();await done;
+ await fetch('/save',{method:'POST',body:new Blob(parts,{type})})}
+if(q.has('t'))draw(+q.get('t'));else if(q.has('rec'))record();else{const t0=performance.now();(function loop(){draw(((performance.now()-t0)/1000)%TOTAL);requestAnimationFrame(loop)})()}
+</script></body></html>
