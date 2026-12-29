@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Written vs earned premium, month by month</title></head><body style="margin:0;background:#0d3b66"><canvas id="cv" width="1080" height="1080" role="img" aria-label="A blueprint-style animation showing premium written on day one and earned month by month." style="width:min(100%,720px);display:block;margin:auto"></canvas><p style="text-align:center;font:16px Segoe UI,sans-serif;color:#eaf6ff">All data is invented. <a style="color:#ffd166" href="../">More demos</a></p><script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1080;
+const F='"Segoe Print", "Comic Sans MS", cursive',M='Consolas, "Courier New", monospace';
+const BG='#0d3b66',WH='#eaf6ff',YL='#ffd166',CY='#7fd8ff',PK='#ff8fa3',DIM='#7da2c4';
+const MN=['J','F','M','A','M','J','J','A','S','O','N','D'];
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-Math.pow(1-clamp(v),3),money=v=>'$'+Math.round(v).toLocaleString('en-US');
+function T(s,a,b,size,col,al='center',f=F){x.font='700 '+size+'px '+f;x.textAlign=al;x.fillStyle=col;x.fillText(s,a,b)}
+function grid(){x.fillStyle=BG;x.fillRect(0,0,W,W);x.lineWidth=1;for(let i=0;i<=W;i+=30){x.strokeStyle=i%150?'rgba(234,246,255,.08)':'rgba(234,246,255,.2)';x.beginPath();x.moveTo(i,0);x.lineTo(i,W);x.moveTo(0,i);x.lineTo(W,i);x.stroke()}x.strokeStyle=WH;x.lineWidth=3;x.strokeRect(30,30,1020,1020)}
+function box(a,b,w,h,col,fill){if(fill){x.fillStyle=fill;x.fillRect(a,b,w,h)}x.strokeStyle=col;x.lineWidth=3;x.strokeRect(a,b,w,h)}
+function months(y){for(let i=0;i<12;i++)T(MN[i],112+i*78,y,30,DIM,'center',M)}
+function intro(t){T('WRITTEN',540,330,120,YL);T('vs',540,440,60,WH);T('EARNED',540,580,120,CY);if(t>1)T('Same policy. Two different numbers.',540,730,46,WH);if(t>2.2)T('Which one is on your report?',540,810,46,PK)}
+function one(t){T('One annual policy',540,120,56,WH);T('$1,200 premium, starts April 1',540,185,40,YL);
+ const done=Math.min(9,Math.max(0,Math.floor((t-2.5)*1.3)));
+ T('WRITTEN',80,290,40,YL,'left');box(73,310,936,150,DIM);if(t>.8){const q=ease((t-.8)/.6);box(73+3*78,460-150*q,78,150*q,YL,'rgba(255,209,102,.45)');T('$1,200',73+4*78+20,400,48,YL,'left')}
+ months(500);
+ T('EARNED',80,600,40,CY,'left');box(73,620,936,150,DIM);for(let i=0;i<done;i++){box(73+(3+i)*78+4,720,70,46,CY,'rgba(127,216,255,.45)');T('100',73+(3+i)*78+39,753,28,WH,'center',M)}
+ months(810);
+ if(t>2.5){T('Written so far',300,890,36,DIM);T('$1,200',300,950,62,YL);T('Earned so far',780,890,36,DIM);T(money(done*100),780,950,62,CY)}
+ if(done===9)T('Dec 31: $300 is still unearned.',540,1020,40,PK)}
+function book(t){const n=Math.min(12,Math.floor(t*1.5)+1);let w=0,e=0;T('Now a growing book',540,120,56,WH);T('One new $1,200 policy every month',540,185,40,YL);
+ for(let p=0;p<n;p++){const y=230+p*42;w+=1200;e+=(n-p)*100;for(let i=p;i<12;i++){const got=i<n;box(73+i*78+4,y,70,32,got?CY:DIM,got?'rgba(127,216,255,.45)':null)}}
+ months(775);
+ T('WRITTEN',300,860,40,YL);T(money(w),300,935,70,YL);T('EARNED',780,860,40,CY);T(money(e),780,935,70,CY);
+ if(n===12)T('Each block is $100. The other $6,600 earns next year.',540,1015,36,PK)}
+function why(t){T('Why it matters',540,150,62,WH);T('A loss ratio divides losses',540,290,46,WH);T('by a premium number.',540,350,46,WH);
+ if(t>1.2){T('Say losses are $3,900:',540,470,44,YL)}
+ if(t>2.4){box(90,530,900,150,CY);T('÷ earned $7,800  =  50%',540,625,58,CY,'center',M)}
+ if(t>4){box(90,720,900,150,YL);T('÷ written $14,400  =  27%',540,815,58,YL,'center',M)}
+ if(t>5.8){T('Same losses. Very different story.',540,975,48,PK)}}
+function end(t){T('LABEL THE',540,300,96,WH);T('PREMIUM.',540,420,96,YL);T('Written or earned?',540,580,60,CY);T('Put it in the column name.',540,670,48,WH);
+ T('Simplified: earned evenly by whole month.',540,800,34,DIM);T('Details: link in the first comment',540,900,40,YL);T('Illustration · Andrei Levitski',540,970,32,DIM)}
+const S=[[intro,4],[one,11.5],[book,11],[why,9.5],[end,6]],TOTAL=S.reduce((a,s)=>a+s[1],0);
+function draw(t){grid();let u=t,i=0;while(i<S.length-1&&u>=S[i][1])u-=S[i++][1];S[i][0](u);if(i<S.length-1)T('invented data',1020,1042,22,DIM,'right')}
+const q=new URLSearchParams(location.search);
+async function record(){const type=['video/mp4;codecs=avc1.42E01F','video/mp4;codecs=avc1','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+ draw(0);const rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:3e6}),parts=[];rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start();
+ const s=performance.now();await new Promise(res=>{const id=setInterval(()=>{const t=(performance.now()-s)/1000;draw(Math.min(t,TOTAL-.01));if(t>=TOTAL){clearInterval(id);res()}},33)});rec.stop();await done;
+ await fetch('/save',{method:'POST',body:new Blob(parts,{type})})}
+if(q.has('t'))draw(+q.get('t'));else if(q.has('rec'))record();else{const t0=performance.now();(function loop(){draw(((performance.now()-t0)/1000)%TOTAL);requestAnimationFrame(loop)})()}
+</script></body></html>
