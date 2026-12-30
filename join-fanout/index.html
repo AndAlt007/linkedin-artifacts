@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The join that nearly doubled your premium</title></head><body style="margin:0;background:#b98b5a"><canvas id="cv" width="1080" height="1080" role="img" aria-label="A receipt-style animation: joining policies to claims repeats premium rows and inflates the total from 6,000 to 11,000 dollars." style="width:min(100%,720px);display:block;margin:auto"></canvas><p style="text-align:center;font:16px Segoe UI,sans-serif;color:#1f1b16">All data is invented. <a style="color:#1f1b16" href="../">More demos</a></p><script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=1080;
+const M='"Courier New", Consolas, monospace',H='Impact, "Arial Narrow", sans-serif';
+const INK='#1f1b16',RD='#c62828',GR='#2e7d32',BL='#1d4e89',DIM='#7a7267',PAPER='#fbf8f0';
+const clamp=v=>Math.max(0,Math.min(1,v)),money=v=>'$'+Math.round(v).toLocaleString('en-US');
+function T(s,a,b,size,col,al='center',f=M,w=700){x.font=w+' '+size+'px '+f;x.textAlign=al;x.fillStyle=col;x.fillText(s,a,b)}
+function paper(){x.fillStyle='#b98b5a';x.fillRect(0,0,W,W);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(92,52,916,990);x.fillStyle=PAPER;x.fillRect(80,40,916,990);
+ x.fillStyle='#b98b5a';for(let i=80;i<996;i+=36){for(const y of [40,1030]){x.beginPath();x.moveTo(i,y);x.lineTo(i+18,y+(y<500?18:-18));x.lineTo(i+36,y);x.fill()}}}
+function rule(y){x.strokeStyle=DIM;x.setLineDash([10,9]);x.lineWidth=3;x.beginPath();x.moveTo(130,y);x.lineTo(946,y);x.stroke();x.setLineDash([])}
+function head(t,s){T(t,538,150,70,INK,'center',H,400);if(s)T(s,538,205,30,DIM);rule(235)}
+function row(cols,y,col,xs=[150,480,926]){cols.forEach((c,i)=>T(c,xs[i],y,36,col||INK,i==cols.length-1?'right':'left'))}
+function stamp(s,a,b,col,q){if(!q)return;x.save();x.translate(a,b);x.rotate(-.12);x.scale(2-q,2-q);x.globalAlpha=q;x.font='400 66px '+H;const w=x.measureText(s).width+50;x.strokeStyle=col;x.lineWidth=8;x.strokeRect(-w/2,-62,w,86);x.fillStyle=col;x.textAlign='center';x.fillText(s,0,6);x.restore()}
+function intro(t){head('DATA MART','receipt #010 · invented data');T('3 policies.',538,420,70,INK);T('$6,000 of premium.',538,520,62,BL);if(t>1.4)T('One join later:',538,700,54,INK);if(t>2.4)T('$11,000.',538,830,120,RD,'center',H,400)}
+const P=[['P-1','$1,000'],['P-2','$2,000'],['P-3','$3,000']],C=[['P-1','$200'],['P-1','$300'],['P-2','$100'],['P-2','$400'],['P-2','$500']];
+function tables(t){head('TWO TABLES','one row per policy · one row per claim');
+ T('POLICY',150,295,34,BL,'left');T('premium',926,295,30,DIM,'right');P.forEach((r,i)=>{T(r[0],150,350+i*52,36,INK,'left');T(r[1],926,350+i*52,36,INK,'right')});T('TOTAL',150,520,40,INK,'left');T('$6,000',926,520,40,GR,'right');rule(550);
+ if(t>2){T('CLAIM',150,610,34,BL,'left');T('paid',926,610,30,DIM,'right');C.forEach((r,i)=>{if(t>2+i*.35){T(r[0],150,665+i*52,36,INK,'left');T(r[1],926,665+i*52,36,INK,'right')}})}
+ if(t>5)T('P-3 has no claims.',538,975,36,DIM)}
+const J=[['P-1','$1,000','$200'],['P-1','$1,000','$300'],['P-2','$2,000','$100'],['P-2','$2,000','$400'],['P-2','$2,000','$500'],['P-3','$3,000','—']],PV=[1000,1000,2000,2000,2000,3000];
+function joined(t){head('LEFT JOIN','policy ⟕ claim ON policy_id');row(['policy','premium','paid'],290,DIM);
+ let sum=0;const n=Math.min(6,Math.floor((t-.5)*1.1)+1);for(let i=0;i<n;i++){const rep=i===1||i===3||i===4;if(rep){x.fillStyle='rgba(198,40,40,.14)';x.fillRect(130,315+i*62,816,54)}row(J[i],355+i*62,rep?RD:INK);sum+=PV[i]}
+ rule(705);T('SUM(premium)',150,775,42,INK,'left');T(money(sum),926,775,64,sum>6000?RD:INK,'right');
+ if(t>6.5){T('The premium repeats once per claim.',538,832,36,INK);T('P-1 counted 2×. P-2 counted 3×.',538,880,36,RD)}stamp('NO ERROR RAISED',538,975,RD,clamp((t-8.2)*3))}
+function harm(t){head('WHY IT HURTS','claims paid: $1,500');if(t>.8){T('Real premium   $6,000',538,380,44,INK);T('loss ratio  25%',538,460,66,GR)}
+ if(t>2.8){T('Inflated       $11,000',538,610,44,INK);T('loss ratio  14%',538,690,66,RD)}
+ if(t>5){T('The book looks far',538,840,44,INK);T('healthier than it is.',538,900,44,INK)}}
+function fix(t){head('THE FIX','summarize claims first, then join');const L=['SELECT SUM(p.premium), SUM(c.paid)','FROM policy p','LEFT JOIN (',"  SELECT policy_id, SUM(amount) paid",'  FROM claim GROUP BY policy_id',') c ON c.policy_id = p.policy_id;'];
+ L.forEach((l,i)=>{if(t>.4+i*.35)T(l,140,320+i*56,34,i>2&&i<5?BL:INK,'left')});rule(660);
+ if(t>3){row(['policy','premium','paid'],720,DIM);row(['3 rows','$6,000','$1,500'],785,GR)}stamp('BALANCED',538,940,GR,clamp((t-4.5)*3))}
+function end(t){head('CHECK THE GRAIN','before you SUM');T('One row means what?',538,420,52,INK);T('Compare the total',538,560,44,BL);T('before and after the join.',538,620,44,BL);T('Details: link in the first comment',538,830,34,INK);T('Illustration · Andrei Levitski',538,900,28,DIM)}
+const S=[[intro,4.5],[tables,7],[joined,11],[harm,8],[fix,8.5],[end,5.5]],TOTAL=S.reduce((a,s)=>a+s[1],0);
+function draw(t){paper();let u=t,i=0;while(i<S.length-1&&u>=S[i][1])u-=S[i++][1];S[i][0](u)}
+const q=new URLSearchParams(location.search);
+async function record(){const type=['video/mp4;codecs=avc1.42E01F','video/mp4;codecs=avc1','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+ draw(0);const rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:3e6}),parts=[];rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start();
+ const s=performance.now();await new Promise(res=>{const id=setInterval(()=>{const t=(performance.now()-s)/1000;draw(Math.min(t,TOTAL-.01));if(t>=TOTAL){clearInterval(id);res()}},33)});rec.stop();await done;
+ await fetch('/save',{method:'POST',body:new Blob(parts,{type})})}
+if(q.has('t'))draw(+q.get('t'));else if(q.has('rec'))record();else{const t0=performance.now();(function loop(){draw(((performance.now()-t0)/1000)%TOTAL);requestAnimationFrame(loop)})()}
+</script></body></html>
